@@ -60,6 +60,29 @@ class MapperTest extends TestCase
         $this->assertEquals(12345, $issueField->security->id);
     }
 
+    /**
+     * statuscategorychangedate is not a custom field. It must survive mapping
+     * and show up in the serialized issue fields.
+     *
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/114
+     */
+    public function testStatusCategoryChangeDateIsMapped(): void
+    {
+        $json = json_decode((string) json_encode([
+            'summary' => 'hello',
+            'issuelinks' => [],
+            'statuscategorychangedate' => '2025-10-16T15:18:08.883+0200',
+        ]));
+
+        $fields = $this->mapper->map($json, new IssueField());
+
+        $this->assertSame('2025-10-16T15:18:08.883+0200', $fields->statuscategorychangedate);
+        $this->assertSame(
+            '2025-10-16T15:18:08.883+0200',
+            $fields->jsonSerialize()['statuscategorychangedate']
+        );
+    }
+
     public function testIssue()
     {
         $ret = file_get_contents('test-data/issue.json');

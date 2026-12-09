@@ -74,6 +74,14 @@ class IssueField implements \JsonSerializable
 
     public ?string $resolutiondate;
 
+    /**
+     * When the issue last moved between status categories.
+     * Kept as the API datetime string so serialized fields match the Jira payload.
+     *
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/114
+     */
+    public ?string $statuscategorychangedate = null;
+
     public ?DateTimeInterface $duedate = null;
 
     private string $duedateString;
