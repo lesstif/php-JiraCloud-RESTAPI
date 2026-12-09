@@ -4,6 +4,7 @@ namespace JiraCloud\Project;
 
 use JiraCloud\ClassSerialize;
 
+#[\AllowDynamicProperties]
 class ProjectType
 {
     use ClassSerialize;

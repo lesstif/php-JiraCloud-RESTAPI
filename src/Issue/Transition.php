@@ -7,6 +7,7 @@ use JiraCloud\ADF\AtlassianDocumentFormat;
 /**
  * Issue Transition mapping class.
  */
+#[\AllowDynamicProperties]
 class Transition implements \JsonSerializable
 {
     public string $id;

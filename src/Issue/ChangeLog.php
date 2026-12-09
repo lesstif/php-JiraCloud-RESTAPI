@@ -7,6 +7,7 @@ namespace JiraCloud\Issue;
  *
  * Class ChangeLog
  */
+#[\AllowDynamicProperties]
 class ChangeLog implements \JsonSerializable
 {
     /** @var int */

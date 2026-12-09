@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class RemoteObject
 {
     public string $url;

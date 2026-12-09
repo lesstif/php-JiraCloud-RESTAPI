@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Board;
 
+#[\AllowDynamicProperties]
 class Location implements \JsonSerializable
 {
     /** @var int * */

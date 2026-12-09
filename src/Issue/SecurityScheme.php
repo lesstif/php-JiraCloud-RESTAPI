@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class SecurityScheme implements \JsonSerializable
 {
     public string $self;

@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Status;
 
+#[\AllowDynamicProperties]
 class Status implements \JsonSerializable
 {
     /** @var int */

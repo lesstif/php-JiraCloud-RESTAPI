@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class Attachment implements \JsonSerializable
 {
     /* @var string */

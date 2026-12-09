@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class Notify implements \JsonSerializable
 {
     /** @var string */

@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Request;
 
+#[\AllowDynamicProperties]
 class Author implements \JsonSerializable
 {
     public string $name;

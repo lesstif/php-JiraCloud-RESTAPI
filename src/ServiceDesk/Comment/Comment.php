@@ -11,6 +11,7 @@ use JiraCloud\Issue\Reporter;
 use JiraCloud\ServiceDesk\DataObjectTrait;
 use JsonSerializable;
 
+#[\AllowDynamicProperties]
 class Comment implements JsonSerializable
 {
     use ClassSerialize;

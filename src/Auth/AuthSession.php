@@ -4,6 +4,7 @@ namespace JiraCloud\Auth;
 
 use JiraCloud\ClassSerialize;
 
+#[\AllowDynamicProperties]
 class AuthSession implements \JsonSerializable
 {
     use ClassSerialize;

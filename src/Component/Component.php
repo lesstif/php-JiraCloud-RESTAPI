@@ -12,6 +12,7 @@ use JiraCloud\User\User;
  *
  * @see https://docs.atlassian.com/jira/REST/server/#api/2/component
  */
+#[\AllowDynamicProperties]
 class Component implements \JsonSerializable
 {
     use ClassSerialize;

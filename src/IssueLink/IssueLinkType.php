@@ -9,6 +9,7 @@ use JiraCloud\ClassSerialize;
  *
  * @see https://docs.atlassian.com/jira/REST/server/#api/2/issueLinkType-createIssueLinkType
  */
+#[\AllowDynamicProperties]
 class IssueLinkType implements \JsonSerializable
 {
     use ClassSerialize;

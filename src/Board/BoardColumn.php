@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Board;
 
+#[\AllowDynamicProperties]
 class BoardColumn implements \JsonSerializable
 {
     use \JiraCloud\JsonSerializableTrait;

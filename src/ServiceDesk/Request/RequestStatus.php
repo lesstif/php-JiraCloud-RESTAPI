@@ -9,6 +9,7 @@ use JiraCloud\ClassSerialize;
 use JiraCloud\ServiceDesk\DataObjectTrait;
 use JsonSerializable;
 
+#[\AllowDynamicProperties]
 class RequestStatus implements JsonSerializable
 {
     use ClassSerialize;

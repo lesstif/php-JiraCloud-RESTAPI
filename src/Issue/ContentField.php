@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class ContentField implements \JsonSerializable
 {
     public string $type;

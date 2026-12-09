@@ -5,6 +5,7 @@ namespace JiraCloud\Project;
 /**
  * Paginated Result object for BoardService.
  */
+#[\AllowDynamicProperties]
 class PaginatedResult
 {
     /**

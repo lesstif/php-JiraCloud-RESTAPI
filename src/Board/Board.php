@@ -4,6 +4,7 @@ namespace JiraCloud\Board;
 
 use JiraCloud\ClassSerialize;
 
+#[\AllowDynamicProperties]
 class Board implements \JsonSerializable
 {
     use ClassSerialize;

@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class Priority implements \JsonSerializable
 {
     /** @var string */

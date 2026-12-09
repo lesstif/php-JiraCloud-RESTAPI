@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class IssueType implements \JsonSerializable
 {
     public string $self;

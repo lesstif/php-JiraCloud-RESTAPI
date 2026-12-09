@@ -9,6 +9,7 @@ use JiraCloud\ClassSerialize;
  *
  * Jira Field Object mapper
  */
+#[\AllowDynamicProperties]
 class Field implements \JsonSerializable
 {
     use ClassSerialize;

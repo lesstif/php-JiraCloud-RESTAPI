@@ -4,6 +4,7 @@ namespace JiraCloud\Role;
 
 use JiraCloud\ClassSerialize;
 
+#[\AllowDynamicProperties]
 class Role
 {
     use ClassSerialize;

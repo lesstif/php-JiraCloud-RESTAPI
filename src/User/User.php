@@ -9,6 +9,7 @@ use JiraCloud\Issue\Reporter;
  *
  * @author Anik
  */
+#[\AllowDynamicProperties]
 class User extends Reporter
 {
 }

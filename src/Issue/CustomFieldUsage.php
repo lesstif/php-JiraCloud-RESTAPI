@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class CustomFieldUsage implements \JsonSerializable
 {
     /** @var string */

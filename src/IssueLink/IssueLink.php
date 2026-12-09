@@ -5,6 +5,7 @@ namespace JiraCloud\IssueLink;
 use JiraCloud\ADF\AtlassianDocumentFormat;
 use JiraCloud\ClassSerialize;
 
+#[\AllowDynamicProperties]
 class IssueLink implements \JsonSerializable
 {
     use ClassSerialize;
