@@ -518,6 +518,80 @@ class IssueService extends \JiraCloud\JiraClient
     }
 
     /**
+     * Page through an issue's changelog. The REST payload uses "values"; this maps them onto histories.
+     *
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/67
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/113
+     */
+    public function getChangeLogs(string|int $issueIdOrKey, int $startAt = 0, int $maxResults = 100): ChangeLog
+    {
+        $ret = $this->exec($this->uri.'/'.$issueIdOrKey.'/changelog'.$this->toHttpQueryParameter([
+            'startAt' => $startAt,
+            'maxResults' => $maxResults,
+        ]));
+
+        $json = json_decode($ret);
+        if (is_object($json) && isset($json->values) && !isset($json->histories)) {
+            $json->histories = $json->values;
+            unset($json->values);
+        }
+
+        return $this->json_mapper->map($json, new ChangeLog());
+    }
+
+    /**
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/82
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getIssueProperties(string|int $issueIdOrKey): array
+    {
+        $ret = $this->exec($this->uri.'/'.$issueIdOrKey.'/properties');
+        $json = json_decode($ret, true);
+
+        return is_array($json) ? ($json['keys'] ?? []) : [];
+    }
+
+    /**
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/82
+     */
+    public function getIssueProperty(string|int $issueIdOrKey, string $propertyKey): mixed
+    {
+        $ret = $this->exec($this->uri.'/'.$issueIdOrKey.'/properties/'.rawurlencode($propertyKey));
+        $json = json_decode($ret, true);
+
+        return is_array($json) ? ($json['value'] ?? null) : null;
+    }
+
+    /**
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/82
+     */
+    public function setIssueProperty(string|int $issueIdOrKey, string $propertyKey, mixed $value): bool
+    {
+        $this->exec(
+            $this->uri.'/'.$issueIdOrKey.'/properties/'.rawurlencode($propertyKey),
+            json_encode($value),
+            'PUT'
+        );
+
+        return true;
+    }
+
+    /**
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/82
+     */
+    public function deleteIssueProperty(string|int $issueIdOrKey, string $propertyKey): bool
+    {
+        $this->exec(
+            $this->uri.'/'.$issueIdOrKey.'/properties/'.rawurlencode($propertyKey),
+            null,
+            'DELETE'
+        );
+
+        return true;
+    }
+
+    /**
      * Search issues.
      *
      * @param string $jql
@@ -1237,20 +1311,32 @@ class IssueService extends \JiraCloud\JiraClient
     {
         $this->log->debug('findTransitonIdByUntranslatedName=');
 
-        $prj = new ProjectService($this->getConfiguration());
-        $pkey = explode('-', $issueIdOrKey);
-        $transitionArray = $prj->getProjectTransitionsToArray($pkey[0]);
+        $pkey = explode('-', (string) $issueIdOrKey);
+        $transitionArray = $this->projectStatusTransitions($pkey[0]);
 
         $this->log->debug('getTransitions result='.var_export($transitionArray, true));
 
         foreach ($transitionArray as $trans) {
             if (strcasecmp($trans['name'], $untranslatedName) === 0 ||
                 strcasecmp($trans['untranslatedName'] ?? '', $untranslatedName) === 0) {
-                return $trans['id'];
+                // Project statuses expose a status id. Workflow transitions are a different id.
+                return $this->findTransitonId($issueIdOrKey, $trans['name']);
             }
         }
 
         // transition keyword not found
         throw new JiraException("Transition name '$untranslatedName' not found on JIRA Server.");
+    }
+
+    /**
+     * Status names for a project. The ids in this list are status ids, not transition ids.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function projectStatusTransitions(string $projectKey): array
+    {
+        $prj = new ProjectService($this->getConfiguration());
+
+        return $prj->getProjectTransitionsToArray($projectKey);
     }
 }

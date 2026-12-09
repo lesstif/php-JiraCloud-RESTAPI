@@ -162,9 +162,34 @@ class IssueField implements \JsonSerializable
 
     public function addCustomField(string $key, string|int|float|array|Document|null $value): static
     {
+        if (!isset($this->customFields)) {
+            $this->customFields = [];
+        }
+
         $this->customFields[$key] = $value;
 
         return $this;
+    }
+
+    /**
+     * Single or multi user-picker custom fields take account ids, not select-list values.
+     *
+     * @param string|array<int, string> $accountId
+     *
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/81
+     */
+    public function addUserCustomField(string $key, string|array $accountId): static
+    {
+        if (is_array($accountId)) {
+            $value = [];
+            foreach ($accountId as $id) {
+                $value[] = ['accountId' => $id];
+            }
+        } else {
+            $value = ['accountId' => $accountId];
+        }
+
+        return $this->addCustomField($key, $value);
     }
 
     public function getProjectKey(): string
@@ -282,6 +307,30 @@ class IssueField implements \JsonSerializable
         if (!empty($description)) {
             $this->description = $description;
         }
+
+        return $this;
+    }
+
+    /**
+     * Jira issue collector "environment" field. Strings are stored as ADF.
+     *
+     * @param AtlassianDocumentFormat|string|array<string, mixed>|null $environment
+     *
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/71
+     */
+    public function setEnvironment(AtlassianDocumentFormat|string|array|null $environment): static
+    {
+        if (is_string($environment)) {
+            $environment = new AtlassianDocumentFormat($environment);
+        }
+
+        if ($environment instanceof AtlassianDocumentFormat) {
+            $this->environment = json_decode(json_encode($environment), true);
+
+            return $this;
+        }
+
+        $this->environment = $environment;
 
         return $this;
     }

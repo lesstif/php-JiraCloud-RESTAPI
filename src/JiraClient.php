@@ -429,15 +429,34 @@ class JiraClient
     }
 
     /**
-     * Add authorize to curl request.
+     * Cookie jars are per user and host so one bad login cannot reuse another's session.
+     *
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/89
      */
+    public function cookieFileForCredentials(?string $cookieFile = null): string
+    {
+        if ($cookieFile === null || $cookieFile === '') {
+            $cookieFile = (string) $this->getConfiguration()->getCookieFile();
+        }
+
+        $suffix = substr(hash('sha256', $this->getConfiguration()->getJiraUser().'@'.$this->getConfiguration()->getJiraHost()), 0, 12);
+        $directory = dirname($cookieFile);
+        $filename = pathinfo($cookieFile, PATHINFO_FILENAME);
+        $extension = pathinfo($cookieFile, PATHINFO_EXTENSION);
+        $scoped = $filename.'-'.$suffix.($extension !== '' ? '.'.$extension : '');
+
+        if ($directory === '.' || $directory === '') {
+            return $scoped;
+        }
+
+        return $directory.DIRECTORY_SEPARATOR.$scoped;
+    }
+
     protected function authorization(\CurlHandle $ch, array &$curl_http_headers, ?string $cookieFile = null): void
     {
         // use cookie
         if ($this->getConfiguration()->isCookieAuthorizationEnabled()) {
-            if ($cookieFile === null) {
-                $cookieFile = $this->getConfiguration()->getCookieFile();
-            }
+            $cookieFile = $this->cookieFileForCredentials($cookieFile);
 
             curl_setopt($ch, CURLOPT_COOKIEJAR, $cookieFile);
             curl_setopt($ch, CURLOPT_COOKIEFILE, $cookieFile);
