@@ -17,7 +17,7 @@ class SerializeTest extends TestCase
 
         $r->name = '-1';
         $r->emailAddress = 'user@example.com';
-        $r->avatarUrls = '';
+        $r->avatarUrls = null;
 
         $d = $r->jsonSerialize();
 
@@ -32,7 +32,12 @@ class SerializeTest extends TestCase
 
         $r->name = 'KwangSeob Jeong';
         $r->emailAddress = 'user@example.com';
-        $r->avatarUrls = 'http://my.avatar.com/avatarUrls';
+        $r->avatarUrls = [
+            '48x48' => 'http://my.avatar.com/avatarUrls',
+            '24x24' => 'http://my.avatar.com/avatarUrls',
+            '16x16' => 'http://my.avatar.com/avatarUrls',
+            '32x32' => 'http://my.avatar.com/avatarUrls',
+        ];
         $r->displayName = 'lesstif';
 
         $d = $r->toArray(['name', 'emailAddress'], $excludeMode = true);
