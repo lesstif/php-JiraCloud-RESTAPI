@@ -22,6 +22,7 @@ namespace JiraCloud\Issue;
  *      operators reference
  * @see https://confluence.atlassian.com/jiracoreserver073/advanced-searching-keywords-reference-861257220.html jql
  *      keywords reference
+ * @see https://help.tempo.io/timesheets/latest/expected-changes-in-timesheets-on-forge Tempo Forge JQL
  */
 class JqlQuery
 {
@@ -433,7 +434,34 @@ class JqlQuery
      */
     const FIELD_WORK_RATIO = 'workRatio';
 
-    protected $query = '';
+    /**
+     * Tempo Account object. Exact comparisons are emitted as {@see FIELD_ACCOUNT_NAME}.
+     *
+     * @see https://help.tempo.io/timesheets/latest/expected-changes-in-timesheets-on-forge
+     */
+    const FIELD_ACCOUNT = 'Account';
+
+    /**
+     * Tempo Account name property. Replaces `Account =` after the Forge migration.
+     */
+    const FIELD_ACCOUNT_NAME = 'Account.name';
+
+    /**
+     * Tempo Team object. Exact comparisons are emitted as {@see FIELD_TEMPO_TEAM_NAME}.
+     */
+    const FIELD_TEMPO_TEAM = 'Tempo Team';
+
+    /**
+     * Tempo Team name property. Replaces `"Tempo Team" =` after the Forge migration.
+     */
+    const FIELD_TEMPO_TEAM_NAME = '"Tempo Team.name"';
+
+    /**
+     * Replaces the legacy `issue.internal` field. Both names are accepted by Tempo.
+     */
+    const FIELD_ISSUE_INTERNAL = 'issueInternal';
+
+    protected string $query = '';
 
     /**
      * Quote value. Also can be used with JqlFunctions.
@@ -471,6 +499,10 @@ class JqlQuery
      */
     public static function quoteField($name)
     {
+        if (self::isUnquotedJqlField($name)) {
+            return $name;
+        }
+
         $first = substr($name, 0, 1);
         $last = substr($name, -1, 1);
 
@@ -484,7 +516,117 @@ class JqlQuery
         return self::quote($name);
     }
 
-    protected function joinExpression($expression, $joinOperation)
+    /**
+     * Fields whose JQL form must not be wrapped in quotes.
+     *
+     * `cf[10000]` is id syntax, and `Account.name` is property access.
+     * Quoting either changes the field Jira resolves.
+     */
+    private static function isUnquotedJqlField(string $name): bool
+    {
+        return preg_match('/^cf\[\d+\]$/i', $name) === 1
+            || strcasecmp($name, self::FIELD_ACCOUNT) === 0
+            || strcasecmp($name, self::FIELD_ACCOUNT_NAME) === 0;
+    }
+
+    /**
+     * Apply Tempo Forge field and operator rules.
+     *
+     * Account and Tempo Team exact matches use the `.name` property.
+     * Contains stays on the object so every property is searched.
+     * Custom field ids only support contains, so `=` and `!=` become `~` and `!~`.
+     * `issue.internal` is rewritten to `issueInternal`.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private static function prepareField(string $field, string $operator): array
+    {
+        $customFieldId = self::canonicalCustomFieldId($field);
+        if ($customFieldId !== null) {
+            return [$customFieldId, self::operatorForCustomFieldId($operator)];
+        }
+
+        $tempoObject = self::tempoObjectField($field);
+        if ($tempoObject !== null) {
+            if (self::isExactMatchOperator($operator)) {
+                $field = $tempoObject === self::FIELD_ACCOUNT
+                    ? self::FIELD_ACCOUNT_NAME
+                    : self::FIELD_TEMPO_TEAM_NAME;
+            } else {
+                $field = $tempoObject;
+            }
+
+            return [$field, $operator];
+        }
+
+        if (strcasecmp(self::unquoteField($field), 'issue.internal') === 0) {
+            return [self::FIELD_ISSUE_INTERNAL, $operator];
+        }
+
+        return [$field, $operator];
+    }
+
+    private static function canonicalCustomFieldId(string $field): ?string
+    {
+        $name = self::unquoteField($field);
+        if (preg_match('/^cf\[(\d+)\]$/i', $name, $matches) === 1) {
+            return 'cf['.$matches[1].']';
+        }
+        if (preg_match('/^customfield_(\d+)$/i', $name, $matches) === 1) {
+            return 'cf['.$matches[1].']';
+        }
+
+        return null;
+    }
+
+    /**
+     * @return string|null canonical object field (`Account` or `"Tempo Team"`)
+     */
+    private static function tempoObjectField(string $field): ?string
+    {
+        $name = self::unquoteField($field);
+        if (strcasecmp($name, self::FIELD_ACCOUNT) === 0) {
+            return self::FIELD_ACCOUNT;
+        }
+        if (strcasecmp($name, self::FIELD_TEMPO_TEAM) === 0) {
+            return '"Tempo Team"';
+        }
+
+        return null;
+    }
+
+    private static function isExactMatchOperator(string $operator): bool
+    {
+        return in_array(strtolower(trim($operator)), ['=', '!=', 'in', 'not in'], true);
+    }
+
+    private static function operatorForCustomFieldId(string $operator): string
+    {
+        return match (strtolower(trim($operator))) {
+            '=' => self::OPERATOR_CONTAINS,
+            '!=' => self::OPERATOR_DOES_NOT_CONTAIN,
+            default => $operator,
+        };
+    }
+
+    private static function unquoteField(string $field): string
+    {
+        $field = trim($field);
+        $length = strlen($field);
+        if ($length < 2) {
+            return $field;
+        }
+
+        $first = $field[0];
+        $last = $field[$length - 1];
+        if (($first === '"' && $last === '"') || ($first === "'" && $last === "'")) {
+            return substr($field, 1, -1);
+        }
+
+        return $field;
+    }
+
+    protected function joinExpression(string $expression, string $joinOperation): void
     {
         if (!empty($this->query)) {
             $this->query .= " $joinOperation ";
@@ -539,6 +681,8 @@ class JqlQuery
      */
     public function addExpression(string $field, string $operator, string|JqlFunction $value, string $logicLinkKeyword = self::KEYWORD_AND): self
     {
+        [$field, $operator] = self::prepareField($field, $operator);
+
         $this->joinExpression(
             self::quoteField($field)." $operator ".self::quote($value),
             $logicLinkKeyword
@@ -563,6 +707,13 @@ class JqlQuery
      */
     private function _addExpression(string $field, array $values, string $logicLinkKeyword = self::KEYWORD_AND, bool $needQuote = true, bool $notIn = true): self
     {
+        $operator = $notIn ? self::OPERATOR_NOT_IN : self::OPERATOR_IN;
+        [$field] = self::prepareField($field, $operator);
+
+        if (self::canonicalCustomFieldId($field) !== null && $values !== []) {
+            return $this->addCustomFieldIdListExpression($field, $values, $logicLinkKeyword, $needQuote, $notIn);
+        }
+
         $valuesQuoted = [];
         foreach ($values as $value) {
             if ($needQuote) {
@@ -571,12 +722,36 @@ class JqlQuery
                 $valuesQuoted[] = $value;
             }
         }
-        $conStr = $notIn == true ? ' not in ' : ' in ';
 
         $this->joinExpression(
-            sprintf(self::quoteField($field).' %s ('.implode(', ', $valuesQuoted).')', $conStr),
+            self::quoteField($field).' '.$operator.' ('.implode(', ', $valuesQuoted).')',
             $logicLinkKeyword
         );
+
+        return $this;
+    }
+
+    /**
+     * Forge custom field ids accept only contains. `in` / `not in` become a
+     * parenthesized any/all contains clause so the surrounding AND/OR stays intact.
+     *
+     * @param string[] $values
+     */
+    private function addCustomFieldIdListExpression(string $field, array $values, string $logicLinkKeyword, bool $needQuote, bool $notIn): self
+    {
+        $operator = $notIn ? self::OPERATOR_DOES_NOT_CONTAIN : self::OPERATOR_CONTAINS;
+        $joiner = $notIn ? self::KEYWORD_AND : self::KEYWORD_OR;
+        $parts = [];
+        foreach ($values as $value) {
+            $rendered = $needQuote ? self::quote($value) : $value;
+            $parts[] = $field.' '.$operator.' '.$rendered;
+        }
+
+        $expression = count($parts) === 1
+            ? $parts[0]
+            : '('.implode(' '.$joiner.' ', $parts).')';
+
+        $this->joinExpression($expression, $logicLinkKeyword);
 
         return $this;
     }
@@ -696,16 +871,50 @@ class JqlQuery
      * Example: $query->setCustomField('My Custom field', 'value')
      * appends 'and "My Custom field" = "value"' expression
      *
-     * @param string $field            custom field name
-     * @param string $value            value to equality check
-     * @param string $logicLinkKeyword use {@see JqlQuery::KEYWORD_AND} or {@see JqlQuery::KEYWORD_OR}
-     *                                 to set join logical operation. Default {@see JqlQuery::KEYWORD_AND}.
+     * Tempo Timesheets on Forge changed three cases, and this method emits the new syntax:
+     * - `Account` exact match becomes `Account.name = ...`
+     * - `Tempo Team` exact match becomes `"Tempo Team.name" = ...`
+     * - custom field ids (`cf[10000]`, `customfield_10000`) become `cf[10000] ~ ...`
+     *   because Forge no longer allows `=`, `!=`, `in`, or `not in` on those ids.
+     *   Contains searches every property of the object, so prefer {@see setAccount()}
+     *   or {@see setTempoTeam()} when the name is what you want.
+     *
+     * @param string                  $field            custom field name or id
+     * @param string|JqlFunction      $value            value to compare
+     * @param string                  $logicLinkKeyword use {@see JqlQuery::KEYWORD_AND} or {@see JqlQuery::KEYWORD_OR}
+     *                                                  to set join logical operation. Default {@see JqlQuery::KEYWORD_AND}.
      *
      * @return JqlQuery
      */
     public function setCustomField($field, $value, $logicLinkKeyword = self::KEYWORD_AND)
     {
         return $this->addExpression($field, self::OPERATOR_EQUALS, $value, $logicLinkKeyword);
+    }
+
+    /**
+     * Match a Tempo Account by name (`Account.name = "..."`).
+     *
+     * @param string|JqlFunction $name
+     * @param string             $logicLinkKeyword use {@see JqlQuery::KEYWORD_AND} or {@see JqlQuery::KEYWORD_OR}
+     *
+     * @return JqlQuery
+     */
+    public function setAccount(string|JqlFunction $name, string $logicLinkKeyword = self::KEYWORD_AND): self
+    {
+        return $this->addExpression(self::FIELD_ACCOUNT, self::OPERATOR_EQUALS, $name, $logicLinkKeyword);
+    }
+
+    /**
+     * Match a Tempo Team by name (`"Tempo Team.name" = "..."`).
+     *
+     * @param string|JqlFunction $name
+     * @param string             $logicLinkKeyword use {@see JqlQuery::KEYWORD_AND} or {@see JqlQuery::KEYWORD_OR}
+     *
+     * @return JqlQuery
+     */
+    public function setTempoTeam(string|JqlFunction $name, string $logicLinkKeyword = self::KEYWORD_AND): self
+    {
+        return $this->addExpression(self::FIELD_TEMPO_TEAM, self::OPERATOR_EQUALS, $name, $logicLinkKeyword);
     }
 
     /**
