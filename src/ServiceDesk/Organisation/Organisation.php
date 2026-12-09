@@ -8,6 +8,7 @@ use JiraCloud\ClassSerialize;
 use JiraCloud\ServiceDesk\DataObjectTrait;
 use JsonSerializable;
 
+#[\AllowDynamicProperties]
 class Organisation implements JsonSerializable
 {
     use ClassSerialize;

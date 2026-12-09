@@ -10,6 +10,7 @@ use JiraCloud\ClassSerialize;
  *
  * @see https://docs.atlassian.com/jira/REST/server/#api/2/group
  */
+#[\AllowDynamicProperties]
 class GroupSearchResult implements \JsonSerializable
 {
     use ClassSerialize;

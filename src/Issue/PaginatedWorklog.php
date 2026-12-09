@@ -7,6 +7,7 @@ use JiraCloud\ClassSerialize;
 /**
  * Class PaginatedWorklog.
  */
+#[\AllowDynamicProperties]
 class PaginatedWorklog
 {
     use ClassSerialize;

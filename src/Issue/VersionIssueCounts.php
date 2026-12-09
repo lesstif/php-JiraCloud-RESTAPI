@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class VersionIssueCounts implements \JsonSerializable
 {
     public string $self;

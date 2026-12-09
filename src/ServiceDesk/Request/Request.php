@@ -12,6 +12,7 @@ use JiraCloud\ServiceDesk\DataObjectTrait;
 use JsonMapper;
 use JsonSerializable;
 
+#[\AllowDynamicProperties]
 class Request implements JsonSerializable
 {
     use ClassSerialize;

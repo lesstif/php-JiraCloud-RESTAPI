@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class Statuscategory
 {
     public string $self;

@@ -6,6 +6,7 @@ use DateTimeInterface;
 use DH\Adf\Node\Block\Document;
 use DH\Adf\Node\Node;
 
+#[\AllowDynamicProperties]
 class Comment implements \JsonSerializable
 {
     use VisibilityTrait;

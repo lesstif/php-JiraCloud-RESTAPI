@@ -10,6 +10,7 @@ use JiraCloud\JiraException;
 /**
  * Class Worklog.
  */
+#[\AllowDynamicProperties]
 class Worklog
 {
     use ClassSerialize;

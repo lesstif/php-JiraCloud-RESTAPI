@@ -7,6 +7,7 @@ use JiraCloud\ClassSerialize;
 /**
  * Class TimeTracking.
  */
+#[\AllowDynamicProperties]
 class TimeTracking implements \JsonSerializable
 {
     use ClassSerialize;

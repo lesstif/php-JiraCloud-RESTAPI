@@ -7,6 +7,7 @@ namespace JiraCloud\Field;
  *
  * Class Schema
  */
+#[\AllowDynamicProperties]
 class Schema
 {
     /* @var string */

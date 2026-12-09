@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Group;
 
+#[\AllowDynamicProperties]
 class GroupUser
 {
     /**

@@ -4,6 +4,7 @@ namespace JiraCloud\Request;
 
 use DateTimeInterface;
 
+#[\AllowDynamicProperties]
 class RequestComment implements \JsonSerializable
 {
     public string $id;

@@ -4,6 +4,7 @@ namespace JiraCloud\Epic;
 
 use JiraCloud\JsonSerializableTrait;
 
+#[\AllowDynamicProperties]
 class Epic implements \JsonSerializable
 {
     use JsonSerializableTrait;

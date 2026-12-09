@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class RemoteIssueLink implements \JsonSerializable
 {
     public int $id;

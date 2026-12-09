@@ -12,6 +12,7 @@ namespace JiraCloud\Sprint;
 /**
  * Sprint search result.
  */
+#[\AllowDynamicProperties]
 class SprintSearchResult
 {
     /**

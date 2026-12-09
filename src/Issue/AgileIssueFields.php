@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Issue;
 
+#[\AllowDynamicProperties]
 class AgileIssueFields extends IssueField
 {
     /** @var \JiraCloud\Epic\Epic|null */

@@ -5,6 +5,7 @@ namespace JiraCloud\Issue;
 /**
  * Issue search result.
  */
+#[\AllowDynamicProperties]
 class IssueBulkResult
 {
     /**

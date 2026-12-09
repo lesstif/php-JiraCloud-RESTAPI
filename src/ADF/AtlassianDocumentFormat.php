@@ -8,6 +8,7 @@ use DH\Adf\Node\Node;
 /**
  * Class AtlassianDocumentFormat.
  */
+#[\AllowDynamicProperties]
 class AtlassianDocumentFormat implements \JsonSerializable
 {
     public array $type;

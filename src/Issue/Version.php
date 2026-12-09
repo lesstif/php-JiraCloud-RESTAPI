@@ -4,6 +4,7 @@ namespace JiraCloud\Issue;
 
 use DateTimeInterface;
 
+#[\AllowDynamicProperties]
 class Version implements \JsonSerializable
 {
     public string $self;

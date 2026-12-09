@@ -4,6 +4,7 @@ namespace JiraCloud\Issue;
 
 use JiraCloud\ClassSerialize;
 
+#[\AllowDynamicProperties]
 class Reporter implements \JsonSerializable
 {
     use ClassSerialize;
