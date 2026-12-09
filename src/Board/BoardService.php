@@ -157,4 +157,38 @@ class BoardService extends \JiraCloud\JiraClient
             return null;
         }
     }
+
+    /**
+     * @param array<string, mixed> $payload name, type, filterId, and optional location
+     *
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/57
+     */
+    public function createBoard(array $payload): ?Board
+    {
+        $json = $this->exec($this->uri, json_encode($payload), 'POST');
+
+        return $this->json_mapper->map(json_decode($json), new Board());
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/57
+     */
+    public function updateBoard(int|string $boardId, array $payload): ?Board
+    {
+        $json = $this->exec($this->uri.'/'.$boardId, json_encode($payload), 'PUT');
+
+        return $this->json_mapper->map(json_decode($json), new Board());
+    }
+
+    /**
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/57
+     */
+    public function deleteBoard(int|string $boardId): bool
+    {
+        $this->exec($this->uri.'/'.$boardId, null, 'DELETE');
+
+        return true;
+    }
 }

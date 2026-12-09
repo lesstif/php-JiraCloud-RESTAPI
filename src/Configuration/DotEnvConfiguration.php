@@ -51,10 +51,16 @@ class DotEnvConfiguration extends AbstractConfiguration
      */
     private function env(string $key, mixed $default = null): mixed
     {
-        $value = $_ENV[$key] ?? null;
-
-        if ($value === null) {
-            return $default;
+        // Laravel and some SAPIs expose variables on $_SERVER or getenv(), not $_ENV.
+        if (array_key_exists($key, $_ENV) && $_ENV[$key] !== null) {
+            $value = $_ENV[$key];
+        } elseif (array_key_exists($key, $_SERVER) && $_SERVER[$key] !== null) {
+            $value = $_SERVER[$key];
+        } else {
+            $value = getenv($key);
+            if ($value === false) {
+                return $default;
+            }
         }
 
         switch (strtolower($value)) {

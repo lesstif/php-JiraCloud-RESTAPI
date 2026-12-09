@@ -11,11 +11,11 @@ use DH\Adf\Node\Node;
 #[\AllowDynamicProperties]
 class AtlassianDocumentFormat implements \JsonSerializable
 {
-    public array $type;
+    public ?string $type = null;
 
-    public array $content;
+    public ?array $content = null;
 
-    public string $version;
+    public ?int $version = null;
 
     private ?Document $document = null;
 
@@ -36,7 +36,37 @@ class AtlassianDocumentFormat implements \JsonSerializable
     #[\ReturnTypeWillChange]
     public function jsonSerialize(): array
     {
-        return $this->document->jsonSerialize();
+        if ($this->document !== null) {
+            return $this->document->jsonSerialize();
+        }
+
+        $payload = [];
+        if ($this->type !== null) {
+            $payload['type'] = $this->type;
+        }
+        if ($this->version !== null) {
+            $payload['version'] = $this->version;
+        }
+        if ($this->content !== null) {
+            $payload['content'] = json_decode(json_encode($this->content), true);
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Render this document as HTML.
+     *
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/53
+     */
+    public function exportHtml(): string
+    {
+        $data = json_decode(json_encode($this->jsonSerialize()), true);
+        if (!is_array($data) || !isset($data['type'])) {
+            return '';
+        }
+
+        return (new \DH\Adf\Exporter\Html\Block\DocumentExporter(Document::load($data)))->export();
     }
 
     public function setDocument(Document|Node $document)

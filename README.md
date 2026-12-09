@@ -874,47 +874,46 @@ try {
 
 #### Create Issue using REST API V3
 
-REST API V3' description field is complicated.
+Description, environment, and comments are Atlassian Document Format objects. A plain string is wrapped in a paragraph. `exportHtml()` turns that document back into HTML.
 
 ```php
 <?php
 require 'vendor/autoload.php';
 
+use DH\Adf\Node\Block\Document;
+use JiraCloud\ADF\AtlassianDocumentFormat;
+use JiraCloud\Issue\IssueField;
 use JiraCloud\Issue\IssueService;
-use JiraCloud\Issue\IssueFieldV3;
-use JiraCloud\Issue\DescriptionV3;
 use JiraCloud\JiraException;
 
 try {
-    $issueField = new IssueFieldV3();
+    $doc = (new Document())
+        ->paragraph()
+            ->text('Full description for issue')
+        ->end();
 
-    $paraDesc =<<< DESC
-Full description for issue
-- order list 1
-- order list 2
--- sub order list 1
--- sub order list 1
-- order list 3 
-DESC;
-            $descV3 = new DescriptionV3();
-            $descV3->addDescriptionContent('paragraph', $paraDesc);
+    $descV3 = new AtlassianDocumentFormat($doc);
+    // or: $descV3 = new AtlassianDocumentFormat('Full description for issue');
 
-            $issueField->setProjectKey('TEST')
-                ->setSummary("something's wrong")
-                ->setAssigneeAccountId('user-account-id-here')
-                ->setPriorityNameAsString('Critical')
-                ->setIssueTypeAsString('Bug')
-                ->setDescriptionV3($descV3)
-            ;
-	
+    echo $descV3->exportHtml();
+
+    $issueField = new IssueField();
+
+    $issueField->setProjectKey('TEST')
+        ->setSummary("something's wrong")
+        ->setAssigneeAccountId('user-account-id-here')
+        ->setPriorityNameAsString('Critical')
+        ->setIssueTypeAsString('Bug')
+        ->setDescription($descV3);
+
     $issueService = new IssueService();
 
     $ret = $issueService->create($issueField);
-	
+
     //If success, Returns a link to the created issue.
     var_dump($ret);
 } catch (JiraCloud\JiraException $e) {
-	print('Error Occurred! ' . $e->getMessage());
+    print('Error Occurred! ' . $e->getMessage());
 }
 ```
 
@@ -929,7 +928,7 @@ try {
                 ->setAssigneeNameAsString('lesstif')
                 ->setPriorityNameAsString('Critical')
                 ->setIssueTypeAsString('Bug')
-                ->setDescription('Full description for issue')
+                ->setDescription(new \JiraCloud\ADF\AtlassianDocumentFormat('Full description for issue'))
                 ->addVersionAsString('1.0.1')
                 ->addVersionAsString('1.0.3')
                 ->addCustomField('customfield_10100', 'text area body text') // String type custom field
@@ -937,6 +936,8 @@ try {
                 ->addCustomField('customfield_10408', [
                     ['value' => 'opt2'], ['value' => 'opt4']
                 ]) // Select List (multiple choice)
+                ->addUserCustomField('customfield_10300', '5b10a2844c20165700ede21g') // single user picker
+                ->addUserCustomField('customfield_10301', ['account-1', 'account-2']) // multi user picker
     ;
 	
     $issueService = new IssueService();
@@ -1471,7 +1472,7 @@ i.e. `$transition->setUntranslatedName('Done')`
 
 ##### Simple Query
 
-[See Jira API reference](https://docs.atlassian.com/software/jira/docs/api/REST/latest/#api/2/search-searchUsingSearchRequest)
+[See Jira API reference](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/#api-rest-api-3-search-jql-post)
 
 ```php
 <?php
@@ -1533,7 +1534,9 @@ try {
 
 ##### JQL with pagination
 
-[See Jira API reference](https://docs.atlassian.com/software/jira/docs/api/REST/latest/#api/2/search-search)
+Cloud search is cursor based. `search()` returns `issues`, `isLast`, and `nextPageToken`. It does not return `total` or `startAt`.
+
+[See Jira API reference](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/#api-rest-api-3-search-jql-post)
 
 ```php
 <?php
@@ -1546,36 +1549,20 @@ $jql = 'project not in (TEST)  and assignee = currentUser() and status in (Resol
 
 try {
     $issueService = new IssueService();
+    $nextPageToken = '';
+    $maxResult = 3;
 
-    $pagination = -1;
-  
-    $startAt = 0;	//the index of the first issue to return (0-based)    
-    $maxResult = 3;	// the maximum number of issues to return (defaults to 50). 
-    $totalCount = -1;	// the number of issues to return
-  
-    // first fetch
-    $ret = $issueService->search($jql, $startAt, $maxResult);
-    $totalCount = $ret->total;
-  	
-    // do something with fetched data
-    foreach ($ret->issues as $issue) {
-        print (sprintf('%s %s \n', $issue->key, $issue->fields->summary));
-    }
-  	
-    // fetch remained data
-    $page = $totalCount / $maxResult;
+    do {
+        $ret = $issueService->search($jql, $nextPageToken, $maxResult);
 
-    for ($startAt = 1; $startAt < $page; $startAt++) {
-        $ret = $issueService->search($jql, $startAt * $maxResult, $maxResult);
-
-        print ('\nPaging $startAt\n');
-        print ('-------------------\n');
         foreach ($ret->issues as $issue) {
-            print (sprintf('%s %s \n', $issue->key, $issue->fields->summary));
+            print(sprintf("%s %s\n", $issue->key, $issue->fields->summary));
         }
-    }     
+
+        $nextPageToken = $ret->nextPageToken ?? '';
+    } while ($ret->isLast === false && $nextPageToken !== '');
 } catch (JiraCloud\JiraException $e) {
-    $this->assertTrue(false, 'testSearch Failed : '.$e->getMessage());
+    print('Error Occurred! ' . $e->getMessage());
 }
 ```
 

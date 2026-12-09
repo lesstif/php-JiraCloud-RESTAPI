@@ -19,6 +19,9 @@ class ChangeLog implements \JsonSerializable
     /** @var int */
     public $total;
 
+    /** @var bool|null */
+    public $isLast;
+
     /** @var \JiraCloud\Issue\History[]|null */
     public $histories;
 

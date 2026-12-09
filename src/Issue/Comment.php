@@ -32,6 +32,15 @@ class Comment implements \JsonSerializable
     public string $renderedBody;
 
     /**
+     * Comment entity properties returned by the comment API.
+     *
+     * @var array<int|string, mixed>|null
+     *
+     * @see https://github.com/lesstif/php-JiraCloud-RESTAPI/issues/68
+     */
+    public ?array $properties = null;
+
+    /**
      * mapping function for json_mapper.
      *
      * @param \stdClass $body
