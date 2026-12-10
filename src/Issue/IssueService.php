@@ -526,7 +526,7 @@ class IssueService extends \JiraCloud\JiraClient
     public function getChangeLogs(string|int $issueIdOrKey, int $startAt = 0, int $maxResults = 100): ChangeLog
     {
         $ret = $this->exec($this->uri.'/'.$issueIdOrKey.'/changelog'.$this->toHttpQueryParameter([
-            'startAt' => $startAt,
+            'startAt'    => $startAt,
             'maxResults' => $maxResults,
         ]));
 

@@ -603,8 +603,8 @@ class JqlQuery
     private static function operatorForCustomFieldId(string $operator): string
     {
         return match (strtolower(trim($operator))) {
-            '=' => self::OPERATOR_CONTAINS,
-            '!=' => self::OPERATOR_DOES_NOT_CONTAIN,
+            '='     => self::OPERATOR_CONTAINS,
+            '!='    => self::OPERATOR_DOES_NOT_CONTAIN,
             default => $operator,
         };
     }
@@ -879,10 +879,10 @@ class JqlQuery
      *   Contains searches every property of the object, so prefer {@see setAccount()}
      *   or {@see setTempoTeam()} when the name is what you want.
      *
-     * @param string                  $field            custom field name or id
-     * @param string|JqlFunction      $value            value to compare
-     * @param string                  $logicLinkKeyword use {@see JqlQuery::KEYWORD_AND} or {@see JqlQuery::KEYWORD_OR}
-     *                                                  to set join logical operation. Default {@see JqlQuery::KEYWORD_AND}.
+     * @param string             $field            custom field name or id
+     * @param string|JqlFunction $value            value to compare
+     * @param string             $logicLinkKeyword use {@see JqlQuery::KEYWORD_AND} or {@see JqlQuery::KEYWORD_OR}
+     *                                             to set join logical operation. Default {@see JqlQuery::KEYWORD_AND}.
      *
      * @return JqlQuery
      */
