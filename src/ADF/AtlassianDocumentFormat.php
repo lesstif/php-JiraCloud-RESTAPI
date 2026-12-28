@@ -2,6 +2,8 @@
 
 namespace JiraCloud\ADF;
 
+use DH\Adf\Exporter\Html\Block\DocumentExporter;
+use DH\Adf\Exporter\HtmlExporter;
 use DH\Adf\Node\Block\Document;
 use DH\Adf\Node\Node;
 
@@ -66,7 +68,14 @@ class AtlassianDocumentFormat implements \JsonSerializable
             return '';
         }
 
-        return (new \DH\Adf\Exporter\Html\Block\DocumentExporter(Document::load($data)))->export();
+        $document = Document::load($data);
+
+        // adf-tools 2.x has one exporter for every node, 1.x has one per node.
+        if (class_exists(HtmlExporter::class)) {
+            return (new HtmlExporter())->export($document);
+        }
+
+        return (new DocumentExporter($document))->export();
     }
 
     public function setDocument(Document|Node $document)
