@@ -18,7 +18,7 @@ If you want to interact with Jira On-premise(Server or Data Center) instead of C
 - PHP >= 8.1
 - [php JsonMapper](https://github.com/netresearch/jsonmapper)
 - [phpdotenv](https://github.com/vlucas/phpdotenv)
-- [adf-tools](https://github.com/DamienHarper/adf-tools)
+- [adf-tools](https://github.com/DamienHarper/adf-tools) 1.3 or 2.x (2.x needs PHP >= 8.4)
 
 # Installation
 
@@ -875,6 +875,8 @@ try {
 #### Create Issue using REST API V3
 
 Description, environment, and comments are Atlassian Document Format objects. A plain string is wrapped in a paragraph. `exportHtml()` turns that document back into HTML.
+
+On PHP 8.4 and later, Composer installs adf-tools 2.x: documents are built the same way, but its constants became enums and some of the exported HTML tags changed, see [its upgrade guide](https://github.com/DamienHarper/adf-tools/blob/main/docs/upgrade/v2.md). To stay on 1.x, require `"damienharper/adf-tools": "^1.3"` in your own `composer.json`.
 
 ```php
 <?php

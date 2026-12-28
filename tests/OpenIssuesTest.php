@@ -2,6 +2,7 @@
 
 namespace JiraCloud\Test;
 
+use DH\Adf\Node\Block\Document;
 use JiraCloud\ADF\AtlassianDocumentFormat;
 use JiraCloud\Board\BoardService;
 use JiraCloud\Configuration\ArrayConfiguration;
@@ -90,6 +91,45 @@ class OpenIssuesTest extends TestCase
         $this->assertSame('hello cloud', $payload['content'][0]['content'][0]['text']);
         $this->assertStringContainsString('hello cloud', $adf->exportHtml());
         $this->assertStringContainsString('<p>', $adf->exportHtml());
+    }
+
+    public function testBuiltDocumentSerializesAndExportsHtml(): void
+    {
+        $document = (new Document())
+            ->heading(2)
+                ->text('Title')
+            ->end()
+            ->paragraph()
+                ->text('some ')
+                ->strong('bold')
+                ->text(' <b>text</b>')
+            ->end();
+        $content = [
+            [
+                'type' => 'heading',
+                'attrs' => ['level' => 2],
+                'content' => [['type' => 'text', 'text' => 'Title']],
+            ],
+            [
+                'type' => 'paragraph',
+                'content' => [
+                    ['type' => 'text', 'text' => 'some '],
+                    ['type' => 'text', 'text' => 'bold', 'marks' => [['type' => 'strong']]],
+                    ['type' => 'text', 'text' => ' <b>text</b>'],
+                ],
+            ],
+        ];
+
+        $adf = new AtlassianDocumentFormat($document);
+        $comment = (new Comment())->setBodyByAtlassianDocumentFormat($document);
+
+        $this->assertEquals($content, json_decode(json_encode($adf), true)['content']);
+        $this->assertEquals($content, json_decode(json_encode($comment), true)['body']['content']);
+
+        $html = $adf->exportHtml();
+        $this->assertStringContainsString('<h2>Title</h2>', $html);
+        $this->assertStringContainsString('<strong>bold</strong>', $html);
+        $this->assertStringContainsString('&lt;b&gt;text&lt;/b&gt;', $html);
     }
 
     public function testStringDescriptionBecomesAdfParagraph(): void
